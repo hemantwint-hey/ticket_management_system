@@ -1,0 +1,16 @@
+package org.example.ticksy.enums;
+
+public enum TicketAction {
+    TICKET_CREATED,
+    CLAIMED,
+    ROUTED_TO_DEPARTMENT,
+    ROUTED_TO_AGENT,
+    STATUS_CHANGED,
+    PRIORITY_CHANGED,
+    RESOLVED_DIRECTLY,
+    REOPENED,
+    EMAIL_REPLY_RECEIVED,
+    SLA_ESCALATED,
+    SLA_BREACHED,
+    ARCHIVED
+}
