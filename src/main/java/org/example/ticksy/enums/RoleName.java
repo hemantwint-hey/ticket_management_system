@@ -3,7 +3,7 @@ package org.example.ticksy.enums;
 public enum RoleName {
     ADMIN,
     GENERAL_MANAGER,
-    DEPARTEMENT_MANAGER,
+    DEPARTMENT_MANAGER,
     WATCHER,
     AGENT;
 
