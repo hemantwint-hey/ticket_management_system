@@ -1,6 +1,6 @@
-# Ticksy — Enterprise Internal Helpdesk & Ticket Routing API (Java / Spring Boot)
+# Tket — Enterprise Internal Helpdesk & Ticket Routing API
 
-A clean, deterministic, production-oriented backend for **Ticksy**, an internal helpdesk and multi-stage ticket routing platform built with **Java 21** and **Spring Boot**.
+A clean, deterministic, production-oriented backend for **Tket**, an internal helpdesk and multi-stage ticket routing platform built with **Java 21** and **Spring Boot**.
 
 This project re-architects the original Python/FastAPI Ticksy backend into a modular Spring Boot monolith—eliminating unused AI/RAG dependencies, enforcing SOLID principles, and applying classic design patterns (**Strategy**, **Observer**, **Singleton**, and **Specification**) for maintainability and concurrency safety.
 
