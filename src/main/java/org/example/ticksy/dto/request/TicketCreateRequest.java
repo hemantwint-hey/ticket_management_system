@@ -13,5 +13,6 @@ public record TicketCreateRequest (
     String description,
     Integer departmentId,
     Integer teamId,
-    Integer assignedTo
+    Integer assignedTo,
+    Integer categoryId
 ){}

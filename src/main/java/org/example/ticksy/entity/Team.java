@@ -29,9 +29,9 @@ public class Team {
     @Column(length = 500)
     private String description;
 
-    @Column(name = "deparetement_id")
-    @JoinColumn(name = "departement_id",nullable = false)
-    private Department departement;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "departement_id", nullable = false)
+    private Department department;
 
     @Column(name = "is_active",nullable = false)
     private boolean isActive;
