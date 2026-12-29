@@ -153,5 +153,20 @@ public class TicketRoutingServiceImpl implements TicketRoutingService {
 
         Ticket ticket = ticketRepository.findByIdForUpdate(ticketId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Ticket not found"));
+       TicketStatusName oldStatus = ticket.getStatus();
+       TicketStatusName newStatus = req.status();
+       if(newStatus == TicketStatusName.CLOSED || newStatus == TicketStatusName.RESOLVED){
+           ticket.setClosedBy(actor);
+           ticket.setClosedAt(OffsetDateTime.now());
+       }
+       else if(oldStatus == TicketStatusName.OPEN || oldStatus == TicketStatusName.IN_PROGRESS){
+            ticket.setClosedBy(null);
+            ticket.setClosedAt(null);
+       }
+        Ticket saved = ticketRepository.save(ticket);
+        threadRepository.save(TicketThread.systemPost(saved, actor, "Status changed from " + oldStatus + " to " + newStatus));
+        activityRepository.save(TicketActivity.of(saved, actor, TicketAction.STATUS_CHANGED, oldStatus.name(), newStatus.name()));
+
+        return TicketResponse.from(saved);
     }
 }
