@@ -1,5 +1,4 @@
 package org.example.ticksy.service;
-import jakarta.transaction.Transactional;
 import org.example.ticksy.dto.request.TicketCreateRequest;
 import org.example.ticksy.dto.response.TicketResponse;
 import org.example.ticksy.dto.response.TicketThreadResponse;
@@ -14,8 +13,10 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -113,22 +114,48 @@ public class TicketServiceImpl implements TicketService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public TicketResponse getTicketDetails(Integer ticketId) {
-        return null;
+        Ticket ticket = ticketRepository.findById(ticketId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND,"ticket doesnt exist"));
+        return TicketResponse.from(ticket);
     }
 
     @Override
-    public Page<TicketResponse> listVisibleTickets(User currrentUser, Pageable pageable) {
-        return null;
+    @Transactional(readOnly = true)
+    public Page<TicketResponse> listVisibleTickets(User currentUser, Pageable pageable) {
+        return ticketRepository.findAll(TicketSpecification.visibleTo(currentUser),pageable).map(TicketResponse::from);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<TicketThreadResponse> getThreads(Integer ticketId) {
-        return List.of();
+        return threadRepository.findByTicketIdOrderByCreatedAtAsc(ticketId)
+                .stream()
+                .map(TicketThreadResponse::from)
+                .toList();
     }
 
     @Override
-    public TicketThreadResponse addReply(Integer ticketId, String message, User author, List<MultipartFile> file) {
-        return null;
+    @Transactional
+    public TicketThreadResponse addReply(Integer ticketId, String message, User author, List<MultipartFile> files) {
+        if(author.getRole() == RoleName.WATCHER){
+            throw new ApiException(HttpStatus.FORBIDDEN,"you can add reply you can only see the tickets");
+        }
+        Ticket ticket = ticketRepository.findById(ticketId).orElseThrow(()->new ApiException(HttpStatus.NOT_FOUND,"ticket not found"));
+        TicketThread thread = new TicketThread();
+        thread.setTicket(ticket);
+        thread.setUser(author);
+        thread.setMessage(message);
+        thread.setSystem(false);
+
+        if (files != null && !files.isEmpty()) {
+            List<String> urls = storageService.uploadAttachments(ticketId, "thread", files);
+            thread.setAttachments(urls);
+        }
+
+        TicketThread saved = threadRepository.save(thread);
+        return TicketThreadResponse.from(saved);
     }
+
 }
