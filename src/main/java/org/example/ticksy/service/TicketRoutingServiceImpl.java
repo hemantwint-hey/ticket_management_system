@@ -107,9 +107,17 @@ public class TicketRoutingServiceImpl implements TicketRoutingService {
         );
         if(!assignee.isActive())throw new ApiException(HttpStatus.BAD_REQUEST,"User is in active cant reassigned it to it");
         if(actor.isDepartmentManager()){
-
+            Integer managerDeptId = actor.getDepartment().getId();
+            Integer assignedDeptId = ticket.getDepartment().getId();
+            if(managerDeptId == null || (managerDeptId != assignedDeptId))
+                throw new ApiException(HttpStatus.FORBIDDEN,"You are not authorized to route agent");
         }
+        String oldAssignee = ticket.getAssignedTo()!= null ?ticket.getAssignedTo().getName():null;
+        ticket.setAssignedTo(assignee);
+        threadRepository.save(TicketThread.systemPost(ticket,actor,"ticket routed to "+assignee.getName()));
+        activityRepository.save(TicketActivity.of(ticket,actor,TicketAction.ROUTED_TO_AGENT,oldAssignee,assignee.getEmail()));
 
+        return TicketResponse.from(ticket);
     }
 
     @Override
