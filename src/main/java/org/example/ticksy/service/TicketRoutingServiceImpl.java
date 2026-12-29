@@ -21,6 +21,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.AutoPopulatingList;
 
+import java.time.OffsetDateTime;
+
 
 @Service
 @RequiredArgsConstructor
@@ -95,6 +97,7 @@ public class TicketRoutingServiceImpl implements TicketRoutingService {
     }
 
     @Override
+    @Transactional
     public TicketResponse routeToAgent(Integer ticketId, TicketAssignAgentRequest req, User actor) {
         if(actor.getRole() == RoleName.WATCHER || actor.getRole() == RoleName.AGENT){
             throw new ApiException(HttpStatus.FORBIDDEN,"you cannot route tickets");
@@ -121,12 +124,34 @@ public class TicketRoutingServiceImpl implements TicketRoutingService {
     }
 
     @Override
+    @Transactional
     public TicketResponse resolveDirectly(Integer ticketId, TicketResolveRequest req, User actor) {
-        return null;
+        if (actor.getRole() == RoleName.WATCHER) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Watchers cannot update ticket status");
+        }
+
+        Ticket ticket = ticketRepository.findByIdForUpdate(ticketId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Ticket not found"));
+        TicketStatusName old = ticket.getStatus();
+        ticket.setRoutingStage(RoutingStage.RESOLVED_INITIAL);
+        ticket.setStatus(TicketStatusName.RESOLVED);
+        ticket.setClosedBy(actor);
+        ticket.setClosedAt(OffsetDateTime.now());
+        Ticket saved = ticketRepository.save(ticket);
+        threadRepository.save(TicketThread.systemPost(saved, actor, "Resolved directly at triage: " + req.resolutionNote()));
+        activityRepository.save(TicketActivity.of(saved, actor, TicketAction.RESOLVED_DIRECTLY, oldStatus.name(), TicketStatusName.RESOLVED.name()));
+
+        return TicketResponse.from(saved);
     }
 
     @Override
+    @Transactional
     public TicketResponse changeStatus(Integer ticketId, TicketStatusRequest req, User actor) {
-        return null;
+        if (actor.getRole() == RoleName.WATCHER) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Watchers cannot update ticket status");
+        }
+
+        Ticket ticket = ticketRepository.findByIdForUpdate(ticketId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Ticket not found"));
     }
 }
