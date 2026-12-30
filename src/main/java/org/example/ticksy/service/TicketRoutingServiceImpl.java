@@ -139,7 +139,7 @@ public class TicketRoutingServiceImpl implements TicketRoutingService {
         ticket.setClosedAt(OffsetDateTime.now());
         Ticket saved = ticketRepository.save(ticket);
         threadRepository.save(TicketThread.systemPost(saved, actor, "Resolved directly at triage: " + req.resolutionNote()));
-        activityRepository.save(TicketActivity.of(saved, actor, TicketAction.RESOLVED_DIRECTLY, oldStatus.name(), TicketStatusName.RESOLVED.name()));
+        activityRepository.save(TicketActivity.of(saved, actor, TicketAction.RESOLVED_DIRECTLY, old.name(), TicketStatusName.RESOLVED.name()));
 
         return TicketResponse.from(saved);
     }
