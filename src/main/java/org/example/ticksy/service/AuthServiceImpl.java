@@ -5,11 +5,16 @@ import org.example.ticksy.dto.request.RegisterRequest;
 import org.example.ticksy.dto.response.AuthResponse;
 import org.example.ticksy.dto.response.UserResponse;
 import org.example.ticksy.entity.User;
+import org.example.ticksy.exception.ApiException;
 import org.example.ticksy.repository.DepartmentRepository;
 import org.example.ticksy.repository.UserRepository;
 import org.example.ticksy.security.JwtService;
 import org.example.ticksy.service.Interfaces.AuthService;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Locale;
 
 public class AuthServiceImpl implements AuthService {
     private final UserRepository userRepository;
@@ -25,14 +30,32 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public AuthResponse login(LoginRequest request) {
-
-        return null;
+        String email = request.email().trim().toLowerCase();
+        User user = userRepository.findByEmailIgnoreCase(email).orElseThrow(
+                () -> new ApiException(HttpStatus.FORBIDDEN,"Invalid email or password")
+        );
+        if(!user.isActive())throw new ApiException(HttpStatus.FORBIDDEN,"this user is inactive");
+        if(!passwordEncoder.matches(request.password(), user.getPassword())){
+            throw  new ApiException(HttpStatus.FORBIDDEN,"Invalid email or password");
+        }
+        String token = jwtService.generateToken(user);
+        return AuthResponse.of(token,UserResponse.from(user));
     }
 
     @Override
+    @Transactional
     public UserResponse register(RegisterRequest request) {
-        return null;
+        String email = request.email().trim().toLowerCase();
+        if(userRepository.existsByEmailIgnoreCase(email)){
+            throw new ApiException(HttpStatus.CONFLICT,"User already exist");
+        }
+        User user = new User();
+        user.setEmail(request.email());
+        user.setName(request.name());
+        user.setRole(request.role());
+        user.setPassword(request.);
     }
 
     @Override

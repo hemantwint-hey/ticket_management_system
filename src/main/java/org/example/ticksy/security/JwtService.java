@@ -38,7 +38,7 @@ public class JwtService {
     public String extractEmail(String token){
         return extractAllClaims(token).getSubject();
     }
-    private boolean isTokenValid(String token, String expectedEmail){
+    public boolean isTokenValid(String token, String expectedEmail){
         Claims claims = extractAllClaims(token);
         String email = claims.getSubject();
         Date expiration = claims.getExpiration();
