@@ -4,7 +4,9 @@ import org.example.ticksy.dto.request.LoginRequest;
 import org.example.ticksy.dto.request.RegisterRequest;
 import org.example.ticksy.dto.response.AuthResponse;
 import org.example.ticksy.dto.response.UserResponse;
+import org.example.ticksy.entity.Department;
 import org.example.ticksy.entity.User;
+import org.example.ticksy.enums.RoleName;
 import org.example.ticksy.exception.ApiException;
 import org.example.ticksy.repository.DepartmentRepository;
 import org.example.ticksy.repository.UserRepository;
@@ -55,11 +57,26 @@ public class AuthServiceImpl implements AuthService {
         user.setEmail(request.email());
         user.setName(request.name());
         user.setRole(request.role());
-        user.setPassword(request.);
+        user.setPassword(passwordEncoder.encode(request.password()));
+        user.setActive(true);
+
+        if(request.role() == RoleName.ADMIN || request.role() == RoleName.GENERAL_MANAGER || request.role() == RoleName.WATCHER)
+            user.setDepartment(null);
+        else if(request.departmentId() != null){
+            Department department = departmentRepository.findById(request.departmentId())
+                    .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND,"Departement not fuound"));
+            user.setDepartment(department);
+        }
+        else if(request.role() == RoleName.DEPARTMENT_MANAGER || request.role() == RoleName.AGENT){
+            throw new ApiException(HttpStatus.BAD_REQUEST,"Departement is necessaty");
+        }
+        User saved = userRepository.save(user);
+        return UserResponse.from(saved);
     }
 
     @Override
+    @Transactional
     public UserResponse getCurrentUser(User user) {
-        return null;
+        return UserResponse.from(user);
     }
 }
